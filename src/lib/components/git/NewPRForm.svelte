@@ -1,6 +1,6 @@
 <script lang="ts">
   import { z } from "zod";
-  import { CircleAlert, GitBranch, ChevronRight, Loader2, GitFork } from "@lucide/svelte";
+  import { GitBranch, ChevronRight, Loader2, GitFork } from "@lucide/svelte";
   import { useRegistry } from "../../useRegistry";
   import { createPullRequestEvent } from "@nostr-git/core/events";
   import type { PullRequestEvent } from "@nostr-git/core/events";
@@ -263,8 +263,7 @@
 </script>
 
 <form class="space-y-6" onsubmit={onFormSubmit}>
-  <div class="flex items-center gap-2">
-    <CircleAlert class="h-6 w-6" />
+  <div class="text-xl font-semibold">
     New Pull Request
   </div>
 
