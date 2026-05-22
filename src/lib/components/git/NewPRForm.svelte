@@ -65,6 +65,20 @@
       .map((s) => s.trim())
       .filter(Boolean);
 
+  const isValidHttpsUrl = (value: string) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && Boolean(url.hostname) && url.pathname.length > 1;
+    } catch {
+      return false;
+    }
+  };
+
+  const getValidForkCloneUrls = () => {
+    const urls = parseForkCloneUrls();
+    return urls.length > 0 && urls.every(isValidHttpsUrl) ? urls : [];
+  };
+
   // Source branches: from repo.refs when same-repo, from fork when fromFork
   $effect(() => {
     if (!fromFork) {
@@ -80,11 +94,18 @@
       sourceBranchesError = "";
       return;
     }
+    const validUrls = getValidForkCloneUrls();
+    if (validUrls.length === 0) {
+      sourceBranches = [];
+      sourceBranchesLoading = false;
+      sourceBranchesError = "Enter a valid HTTPS fork clone URL.";
+      return;
+    }
     let cancelled = false;
     sourceBranchesLoading = true;
     sourceBranchesError = "";
     repo.workerManager
-      .listBranchesFromUrls({ cloneUrls: urls })
+      .listBranchesFromUrls({ cloneUrls: validUrls })
       .then((res) => {
         if (cancelled) return;
         sourceBranches = (res?.branches || []).map((name) => ({ name }));
@@ -110,16 +131,16 @@
       prPreview = null;
       return;
     }
-    let cancelled = false;
-    previewLoading = true;
-    prPreview = null;
     const targetUrls = cloneUrls;
-    const sourceUrls = fromFork ? parseForkCloneUrls() : [];
+    const sourceUrls = fromFork ? getValidForkCloneUrls() : [];
     const cloneUrlsForPreview = fromFork ? targetUrls : targetUrls;
     if (fromFork && sourceUrls.length === 0) {
       prPreview = {
         success: false,
-        error: "Enter fork clone URL to preview",
+        error:
+          parseForkCloneUrls().length === 0
+            ? "Enter fork clone URL to preview"
+            : "Enter a valid HTTPS fork clone URL.",
         commits: [],
         commitOids: [],
         filesChanged: [],
@@ -127,6 +148,9 @@
       previewLoading = false;
       return;
     }
+    let cancelled = false;
+    previewLoading = true;
+    prPreview = null;
     repo.workerManager
       .getPRPreview({
         repoId: repo.key,
