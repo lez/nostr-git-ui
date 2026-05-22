@@ -46,7 +46,6 @@
   let sourceBranches = $state<Array<{ name: string }>>([]);
   let sourceBranchesLoading = $state(false);
   let sourceBranchesError = $state("");
-  let forkFetchRetryNonce = $state(0);
   let prPreview = $state<{
     success: boolean;
     error?: string;
@@ -66,16 +65,8 @@
       .map((s) => s.trim())
       .filter(Boolean);
 
-  function handleRetryForkFetch() {
-    if (!fromFork) return;
-    sourceBranchesError = "";
-    forkFetchRetryNonce += 1;
-  }
-
   // Source branches: from repo.refs when same-repo, from fork when fromFork
   $effect(() => {
-    const retryNonce = forkFetchRetryNonce;
-    void retryNonce;
     if (!fromFork) {
       sourceBranches = targetBranches;
       sourceBranchesLoading = false;
@@ -114,8 +105,6 @@
   // Fetch PR preview when both branches selected.
   // For same-repo PRs, source === target is invalid. For fork PRs, both can have the same name (e.g. main→main).
   $effect(() => {
-    const retryNonce = forkFetchRetryNonce;
-    void retryNonce;
     const sameNameInvalid = !fromFork && sourceBranch === targetBranch;
     if (!repo.workerManager || !sourceBranch || !targetBranch || sameNameInvalid) {
       prPreview = null;
@@ -271,22 +260,12 @@
       <p class="mt-1 text-xs text-muted-foreground">
         Your fork's clone URL. Source branches will be loaded from here.
       </p>
-      <div class="mt-2 flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onclick={handleRetryForkFetch}
-          disabled={!cloneUrlsText.trim() || sourceBranchesLoading || previewLoading}
-        >
-          Retry fork fetch
-        </Button>
-        {#if sourceBranchesLoading}
-          <span class="flex items-center gap-1 text-xs text-muted-foreground">
-            <Loader2 class="h-3 w-3 animate-spin" />
-            Refreshing fork branches...
-          </span>
-        {/if}
-      </div>
+      {#if sourceBranchesLoading}
+        <div class="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+          <Loader2 class="h-3 w-3 animate-spin" />
+          Refreshing fork branches...
+        </div>
+      {/if}
       {#if sourceBranchesError}
         <div class="mt-1 text-sm text-destructive">{sourceBranchesError}</div>
       {/if}
@@ -351,16 +330,6 @@
       {:else if prPreview?.error}
         <div class="space-y-2 py-2">
           <div class="text-sm text-destructive">{prPreview.error}</div>
-          {#if fromFork}
-            <Button
-              type="button"
-              variant="outline"
-              onclick={handleRetryForkFetch}
-              disabled={sourceBranchesLoading || previewLoading}
-            >
-              Retry fork fetch
-            </Button>
-          {/if}
         </div>
       {:else if prPreview?.success}
         <div class="space-y-3 text-sm">
