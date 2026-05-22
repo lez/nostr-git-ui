@@ -57,6 +57,8 @@
   } | null>(null);
   let previewLoading = $state(false);
 
+  const sourceBranchDisabled = $derived(sourceBranchesLoading || sourceBranches.length === 0);
+
   const commonLabels = ["enhancement", "bug", "documentation", "ready-for-review"];
 
   const parseForkCloneUrls = () =>
@@ -108,8 +110,10 @@
       .listBranchesFromUrls({ cloneUrls: validUrls })
       .then((res) => {
         if (cancelled) return;
-        sourceBranches = (res?.branches || []).map((name) => ({ name }));
-        sourceBranchesError = res?.error || "";
+        const branches = (res?.branches || []).map((name) => ({ name }));
+        const error = res?.error || "";
+        sourceBranches = branches;
+        sourceBranchesError = error;
         sourceBranchesLoading = false;
       })
       .catch((err) => {
@@ -302,11 +306,16 @@
   <!-- Branch selection: source -> target (GitHub style) -->
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <div>
-      <Label for="pr-source-branch">Source branch</Label>
+      <Label
+        for="pr-source-branch"
+        class={sourceBranchDisabled ? "text-muted-foreground opacity-50" : ""}
+      >
+        Source branch
+      </Label>
       <select
         id="pr-source-branch"
         bind:value={sourceBranch}
-        disabled={sourceBranchesLoading}
+        disabled={sourceBranchDisabled}
         class="mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
       >
         <option value="">Select a branch</option>
